@@ -1,0 +1,13 @@
+# Nothing but what the Dockerfile copies, so no .env and no secrets reach a build.
+*
+!pyproject.toml
+!uv.lock
+!data
+!cdk/prompts
+!context
+!agents
+!api
+!docker/services
+**/__pycache__
+**/.env*
+**/.claude

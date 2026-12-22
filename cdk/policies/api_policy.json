@@ -1,0 +1,91 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "KeepTheRecords",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:BatchGetItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:ConditionCheckItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:*:*:table/undercover_*",
+        "arn:aws:dynamodb:*:*:table/undercover_*/index/*"
+      ]
+    },
+    {
+      "Sid": "AskNovaToJudge",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModelWithResponseStream",
+      "Resource": [
+        "arn:aws:bedrock:*:*:inference-profile/global.amazon.nova-2-lite-v1:0",
+        "arn:aws:bedrock:*::foundation-model/amazon.nova-2-lite-v1:0",
+        "arn:aws:bedrock:::foundation-model/amazon.nova-2-lite-v1:0",
+        "arn:aws:bedrock:*:*:project/default"
+      ]
+    },
+    {
+      "Sid": "AskOpusToJudge",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModelWithResponseStream",
+      "Resource": [
+        "arn:aws:bedrock:*::foundation-model/anthropic.claude-opus-4-6-v1",
+        "arn:aws:bedrock:*:*:project/default"
+      ]
+    },
+    {
+      "Sid": "AskErgoToJudge",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModelWithResponseStream",
+      "Resource": [
+        "arn:aws:bedrock:*:*:inference-profile/global.amazon.ergo-1.0",
+        "arn:aws:bedrock:*::foundation-model/amazon.ergo-1.0",
+        "arn:aws:bedrock:::foundation-model/amazon.ergo-1.0",
+        "arn:aws:bedrock:*:*:project/default"
+      ]
+    },
+    {
+      "Sid": "AskDeepSeekToJudge",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModelWithResponseStream",
+      "Resource": [
+        "arn:aws:bedrock:*::foundation-model/deepseek.v3.2",
+        "arn:aws:bedrock:*:*:project/default"
+      ]
+    },
+    {
+      "Sid": "AskGemmaToJudge",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModelWithResponseStream",
+      "Resource": [
+        "arn:aws:bedrock:*::foundation-model/google.gemma-3-27b-it",
+        "arn:aws:bedrock:*:*:project/default"
+      ]
+    },
+    {
+      "Sid": "AskNemotronToJudge",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModelWithResponseStream",
+      "Resource": [
+        "arn:aws:bedrock:*::foundation-model/nvidia.nemotron-super-3-120b",
+        "arn:aws:bedrock:*:*:project/default"
+      ]
+    },
+    {
+      "Sid": "AskSonnetToJudge",
+      "Effect": "Allow",
+      "Action": "bedrock:InvokeModelWithResponseStream",
+      "Resource": [
+        "arn:aws:bedrock:*::foundation-model/anthropic.claude-sonnet-4-6",
+        "arn:aws:bedrock:*:*:project/default"
+      ]
+    }
+  ]
+}

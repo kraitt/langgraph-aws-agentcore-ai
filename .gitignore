@@ -1,0 +1,116 @@
+# --- Secrets and local settings ---
+# Real values never go in; templates (.env.example, docker/env.example) do.
+.env
+.env.*
+!.env.example
+!.env.*.example
+.envrc
+.secrets
+.aws/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.eggs/
+.venv/
+venv/
+pip-wheel-metadata/
+
+# Tests, coverage, linting and types
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Notebooks and Gradio
+.ipynb_checkpoints/
+.gradio/
+
+# --- Node, TypeScript and Vite ---
+node_modules/
+.npm/
+.eslintcache
+.prettiercache
+*.tsbuildinfo
+.vite/
+.vitest/
+*.local
+
+# Build output (dist/ is the dashboard; build/ includes cdk/build, the image folders)
+dist/
+build/
+
+# Vitest coverage
+coverage/
+
+# --- Playwright ---
+# Saved sign-in sessions hold tokens
+.auth/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# --- AWS CDK, SAM and AgentCore ---
+# Commit cdk.context.json if one appears: it keeps synths repeatable.
+cdk.out/
+.cdk.staging/
+cdk-outputs.json
+.aws-sam/
+.bedrock_agentcore/
+.bedrock_agentcore.yaml
+
+# --- Docker ---
+docker-compose.override.yml
+compose.override.yml
+
+# --- Local databases ---
+# LangGraph's dev server, SQLite and DynamoDB Local
+.langgraph_api/
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+
+# --- Git hooks ---
+lefthook-local.yml
+
+# --- Logs and temporary files ---
+logs/
+*.log
+*.pid
+*.tmp
+*.bak
+
+# --- Claude Code: shared settings may be committed, personal ones not ---
+.claude/settings.local.json
+.claude/.cc-writes/
+CLAUDE.local.md
+
+# --- Editors ---
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+*.swp
+*.swo
+*~
+
+# --- Operating systems ---
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini

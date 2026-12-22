@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UnderCover</title>
+    <script>
+      // The appearance chosen on the Settings page, before the first paint.
+      try {
+        const saved = localStorage.getItem("undercover-appearance");
+        if (saved === "dark" || saved === "system") {
+          document.documentElement.dataset.appearance = saved;
+        }
+      } catch {
+        // Without storage, the page is light.
+      }
+    </script>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230C66E4'/><path d='M10 9v8a6 6 0 0 0 12 0V9' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linecap='round'/></svg>"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!frontend
+!docker/nginx.conf
+frontend/dist
+frontend/coverage
+**/node_modules
+**/.env*

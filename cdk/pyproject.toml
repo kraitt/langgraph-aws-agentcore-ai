@@ -1,0 +1,31 @@
+[project]
+name = "undercover-infrastructure"
+version = "0.1.0"
+description = "UnderCover on AWS as one CloudFormation stack"
+requires-python = ">=3.12"
+dependencies = [
+    "aws-cdk-lib>=2.279.0,<3",
+    "constructs>=10.5.0,<11",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.16.9",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "handlers"]
+
+[tool.ruff]
+extend-exclude = ["build", "cdk.out"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "SIM", "UP", "PL", "S", "PT", "C90"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "PLR2004"]

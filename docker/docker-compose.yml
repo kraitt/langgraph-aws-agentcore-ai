@@ -1,0 +1,197 @@
+# UnderCover on one machine: docker compose -f docker/docker-compose.yml up --build
+# Only the models are remote, on Amazon Bedrock. See README.md.
+name: undercover
+
+x-python: &python
+  image: undercover-python:local
+  build:
+    context: ..
+    dockerfile: docker/python.Dockerfile
+  restart: unless-stopped
+
+# For the services that only ever call the stand-ins here, so need no real AWS keys.
+x-local-aws: &local-aws
+  AWS_ACCESS_KEY_ID: local
+  AWS_SECRET_ACCESS_KEY: local
+  AWS_REGION: &region ${AWS_REGION:-eu-west-2}
+  AWS_DEFAULT_REGION: *region
+
+# For the services that call a model. A name with no value is passed on from your shell
+# or docker/.env when it's set there, and otherwise left out.
+x-bedrock-aws: &bedrock-aws
+  AWS_REGION: *region
+  AWS_DEFAULT_REGION: *region
+  AWS_PROFILE:
+  AWS_ACCESS_KEY_ID:
+  AWS_SECRET_ACCESS_KEY:
+  AWS_SESSION_TOKEN:
+
+x-aws-files: &aws-files
+  type: bind
+  source: ${AWS_DIR:-~/.aws}
+  target: /root/.aws
+  read_only: ${AWS_DIR_READ_ONLY:-true}
+
+x-records: &records
+  DYNAMODB_ENDPOINT: http://dynamodb:8000
+
+# Made-up ids for the stand-in, never a real pool's.
+x-sign-in: &sign-in
+  COGNITO_USER_POOL_ID: &pool eu-west-2_LocalDocker
+  COGNITO_CLIENT_ID: &client local-dashboard
+  COGNITO_ENDPOINT: http://cognito:8004
+
+x-agent-client: &agent-client
+  UNDERCOVER_AGENT_CLIENT_ID: local-agent
+  AGENT_SECRET: local-agent-secret
+
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:3.1.0
+    user: root # The volume is root's.
+    working_dir: /home/dynamodblocal
+    command: -jar DynamoDBLocal.jar -sharedDb -dbPath /data
+    volumes:
+      - records:/data
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000"]
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Stands in for the Cognito user pool: e2e/cognito.mjs, as the end-to-end tests use it.
+  cognito:
+    image: node:26-slim
+    working_dir: /app
+    command: node --import ./listen.mjs e2e/cognito.mjs
+    environment:
+      <<: *agent-client
+      COGNITO_USER_POOL_ID: *pool
+      COGNITO_CLIENT_ID: *client
+      COGNITO_PORT: 8004
+      HANDLER_PASSWORD: ${HANDLER_PASSWORD:-undercover}
+    volumes:
+      - ./services/listen.mjs:/app/listen.mjs:ro
+      - ../e2e/cognito.mjs:/app/e2e/cognito.mjs:ro
+      - ../data/handlers.json:/app/data/handlers.json:ro
+    ports:
+      - 127.0.0.1:${COGNITO_PORT:-8014}:8004 # The browser signs in here.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch("http://127.0.0.1:8004/eu-west-2_LocalDocker/.well-known/jwks.json")
+          .then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))
+      interval: 3s
+      retries: 20
+    init: true
+    restart: unless-stopped
+
+  # Stands in for Bedrock Prompt Management, with the prompts in cdk/prompts/.
+  prompts:
+    <<: *python
+    command: python -m local.prompts
+    volumes:
+      - prompts:/data
+    healthcheck: &python-health
+      test: ["CMD", "python", "-m", "local.healthy", "http://127.0.0.1:8010/health"]
+      interval: 3s
+      timeout: 10s
+      start_period: 30s
+      retries: 20
+
+  # Fills the records when there are none from this build, then exits.
+  seed:
+    <<: *python
+    command: python -m local.seed
+    environment:
+      <<: [*local-aws, *records]
+      AWS_ENDPOINT_URL_BEDROCK_AGENT: http://prompts:8010
+    depends_on:
+      dynamodb: { condition: service_healthy }
+      prompts: { condition: service_healthy }
+    restart: "no"
+
+  context:
+    <<: *python
+    command: uvicorn local.context:app --host 0.0.0.0 --port 8006
+    healthcheck:
+      <<: *python-health
+      test: ["CMD", "python", "-m", "local.healthy", "tcp://127.0.0.1:8006"]
+
+  api:
+    <<: *python
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000
+    environment:
+      <<: [*bedrock-aws, *records, *sign-in]
+      AWS_ENDPOINT_URL_BEDROCK_AGENT: http://prompts:8010
+      UNDERCOVER_AGENT: http://agent:8080
+      UNDERCOVER_COPILOT: http://copilot:8081
+    volumes:
+      - *aws-files
+    depends_on:
+      seed: { condition: service_completed_successfully }
+      # Each start of the stand-in signs with a new key, so who trusts it restarts too.
+      cognito: { condition: service_healthy, restart: true }
+    healthcheck:
+      <<: *python-health
+      test: ["CMD", "python", "-m", "local.healthy", "http://127.0.0.1:8000/api/health"]
+
+  agent:
+    <<: *python
+    command: uvicorn local.agent:app --host 0.0.0.0 --port 8080
+    environment:
+      <<: [*bedrock-aws, *records, *sign-in, *agent-client]
+      UNDERCOVER_API: http://api:8000
+      UNDERCOVER_CONTEXT: http://context:8006/mcp
+      UNDERCOVER_CLAIMS_MEMORY_ID:
+    volumes:
+      - *aws-files
+    depends_on:
+      api: { condition: service_healthy }
+      context: { condition: service_healthy }
+      cognito: { condition: service_healthy, restart: true }
+    healthcheck:
+      <<: *python-health
+      test: ["CMD", "python", "-m", "local.healthy", "http://127.0.0.1:8080/ping"]
+
+  copilot:
+    <<: *python
+    command: uvicorn agents.copilot_agent.entrypoint:app --host 0.0.0.0 --port 8081
+    environment:
+      <<: [*bedrock-aws, *records]
+      UNDERCOVER_API: http://api:8000
+      UNDERCOVER_CONTEXT: http://context:8006/mcp
+      UNDERCOVER_COPILOT_MEMORY_ID:
+      UNDERCOVER_COPILOT_GUARDRAIL_ID:
+      UNDERCOVER_COPILOT_GUARDRAIL_VERSION:
+    volumes:
+      - *aws-files
+    depends_on:
+      api: { condition: service_healthy }
+      context: { condition: service_healthy }
+    healthcheck:
+      <<: *python-health
+      test: ["CMD", "python", "-m", "local.healthy", "http://127.0.0.1:8081/ping"]
+
+  frontend:
+    image: undercover-frontend:local
+    build:
+      context: ..
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        COGNITO_USER_POOL_ID: *pool
+        COGNITO_CLIENT_ID: *client
+        # Built into the page, so a new port needs --build.
+        COGNITO_ENDPOINT: http://localhost:${COGNITO_PORT:-8014}
+    ports:
+      - 127.0.0.1:${DASHBOARD_PORT:-3000}:80
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  records:
+  prompts:
