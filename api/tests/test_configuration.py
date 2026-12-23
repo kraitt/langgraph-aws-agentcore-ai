@@ -29,7 +29,7 @@ LAB_SETTINGS = {
 LARGE = "CLM-1003"
 MODEL = "/api/configuration/model"
 NOVA = {"model": "global.amazon.nova-2-lite-v1:0", "reasoning_effort": "default"}
-ERGO = {"model": "global.amazon.ergo-1.0", "reasoning_effort": "default"}
+SONNET = {"model": "anthropic.claude-sonnet-4-6", "reasoning_effort": "medium"}
 OPUS = {"model": "anthropic.claude-opus-4-6-v1", "reasoning_effort": "medium"}
 
 
@@ -67,8 +67,8 @@ def test_the_seed_makes_version_1_recipe_1_and_the_settings(client):
     first = versions[0]
     assert first["instructions"] == shipped("claim")
     assert (first["model"], first["reasoning_effort"]) == (
-        "global.amazon.ergo-1.0",
-        "default",
+        "anthropic.claude-sonnet-4-6",
+        "medium",
     )
     assert (first["status"], first["current"], first["approved_by"]) == (
         "kept",
@@ -95,7 +95,6 @@ def test_the_models_allowed_have_their_efforts_and_prices(client):
         "anthropic.claude-opus-4-6-v1": (["low", "medium"], 5.5, 27.5),
         "global.amazon.ergo-1.0": (["default"], 1.0, 3.0),
         "deepseek.v3.2": (["default"], 0.74, 2.22),
-        "google.gemma-3-27b-it": (["default"], 0.36, 0.59),
         "nvidia.nemotron-super-3-120b": (["default"], 0.23, 1.01),
         "anthropic.claude-sonnet-4-6": (["low", "medium"], 3.3, 16.5),
     }
@@ -273,7 +272,7 @@ def test_the_next_run_uses_the_model_chosen(client):
 
 
 def test_choosing_the_model_it_already_has_makes_no_version(client):
-    response = client.put(MODEL, json=ERGO, headers=DANA)
+    response = client.put(MODEL, json=SONNET, headers=DANA)
     assert response.status_code == 200
     assert response.json()["version"] == 1
     assert len(store.scan("configurations")) == 1
@@ -358,7 +357,7 @@ def test_changing_the_other_settings_leaves_the_judge(client):
 def test_the_judge_leaves_the_claim_agents_version_alone(client):
     client.put(JUDGE, json=OPUS, headers=DANA)
     assert current(client)["version"] == 1
-    assert current(client)["model"] == ERGO["model"]
+    assert current(client)["model"] == SONNET["model"]
 
 
 def test_a_judge_that_isnt_allowed_is_refused(client):

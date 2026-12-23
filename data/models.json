@@ -28,13 +28,6 @@
     "output_price": 2.22
   },
   {
-    "model": "google.gemma-3-27b-it",
-    "name": "Gemma 3 27B",
-    "reasoning_efforts": ["default"],
-    "input_price": 0.36,
-    "output_price": 0.59
-  },
-  {
     "model": "nvidia.nemotron-super-3-120b",
     "name": "Nemotron 3 Super 120B",
     "reasoning_efforts": ["default"],

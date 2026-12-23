@@ -72,6 +72,8 @@ export default defineConfig({
         AWS_ACCESS_KEY_ID: "e2e-key-id",
         AWS_SECRET_ACCESS_KEY: "e2e-secret",
         AWS_REGION: "eu-west-2",
+        // boto3 reads its region from this one, not AWS_REGION.
+        AWS_DEFAULT_REGION: "eu-west-2",
         ...COGNITO,
         // The judge's stand-in, never Amazon Bedrock.
         AWS_ENDPOINT_URL_BEDROCK_RUNTIME: JUDGE_URL,

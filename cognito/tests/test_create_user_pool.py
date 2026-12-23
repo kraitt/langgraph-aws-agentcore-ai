@@ -1,4 +1,8 @@
 import re
+import runpy
+import secrets
+import string
+import sys
 from typing import Any
 
 import boto3
@@ -6,6 +10,8 @@ import jwt
 import pytest
 import requests
 from botocore.client import BaseClient
+from botocore.exceptions import ClientError
+from botocore.stub import Stubber
 from fastapi.testclient import TestClient
 
 from api import auth
@@ -192,6 +198,215 @@ def test_it_refuses_an_empty_password(cognito, capsys):
         create_user_pool.main(["--password", ""])
     assert "--password" in capsys.readouterr().err
     assert cognito.list_user_pools(MaxResults=10)["UserPools"] == []
+
+
+def test_it_finds_our_pool_after_a_full_page_of_others(cognito, capsys):
+    """Cognito lists at most 60 pools at a time."""
+    for number in range(60):
+        cognito.create_user_pool(PoolName=f"another-{number}")
+    ours = create_user_pool.create_pool(cognito)
+    create_user_pool.main(GIVEN)
+    assert settings(capsys)["COGNITO_USER_POOL_ID"] == ours
+
+
+def test_it_leaves_a_pool_of_another_name_alone(cognito, capsys):
+    another = cognito.create_user_pool(PoolName="undercover-handlers-old")
+    another_id = another["UserPool"]["Id"]
+    create_user_pool.main(GIVEN)
+    assert settings(capsys)["COGNITO_USER_POOL_ID"] != another_id
+    assert usernames(cognito, another_id) == set()
+
+
+def test_it_makes_only_what_a_half_made_pool_is_missing(cognito, capsys):
+    """As when an earlier run stopped before the agent's client."""
+    pool_id = create_user_pool.create_pool(cognito)
+    client_id = create_user_pool.create_client(cognito, pool_id)
+    create_user_pool.main(GIVEN)
+    made = settings(capsys)
+    assert made["COGNITO_USER_POOL_ID"] == pool_id
+    assert made["COGNITO_CLIENT_ID"] == client_id
+    assert agents_client(cognito, made)["ClientName"] == "undercover-agent"
+    clients = cognito.list_user_pool_clients(UserPoolId=pool_id, MaxResults=10)
+    assert len(clients["UserPoolClients"]) == 2
+
+
+def test_it_keeps_the_domain_a_pool_has(cognito):
+    pool_id = create_user_pool.create_pool(cognito)
+    cognito.create_user_pool_domain(UserPoolId=pool_id, Domain="chosen-by-hand")
+    create_user_pool.main(["--pool", pool_id, *GIVEN])
+    pool = cognito.describe_user_pool(UserPoolId=pool_id)["UserPool"]
+    assert pool["Domain"] == "chosen-by-hand"
+
+
+def test_it_adds_our_scope_beside_another_resource_server(cognito):
+    pool_id = create_user_pool.create_pool(cognito)
+    cognito.create_resource_server(
+        UserPoolId=pool_id, Identifier="another", Name="another"
+    )
+    create_user_pool.main(["--pool", pool_id, *GIVEN])
+    found = cognito.list_resource_servers(UserPoolId=pool_id, MaxResults=10)
+    identifiers = {server["Identifier"] for server in found["ResourceServers"]}
+    assert identifiers == {"another", "undercover"}
+
+
+def test_the_dashboards_client_signs_users_in_and_no_more(cognito, capsys):
+    """And doesn't say whether it was the email or the password that was wrong."""
+    create_user_pool.main(GIVEN)
+    made = settings(capsys)
+    client = cognito.describe_user_pool_client(
+        UserPoolId=made["COGNITO_USER_POOL_ID"], ClientId=made["COGNITO_CLIENT_ID"]
+    )["UserPoolClient"]
+    assert client["ClientName"] == "undercover-frontend"
+    assert set(client["ExplicitAuthFlows"]) == {
+        "ALLOW_USER_PASSWORD_AUTH",
+        "ALLOW_REFRESH_TOKEN_AUTH",
+    }
+    assert client["PreventUserExistenceErrors"] == "ENABLED"
+    assert "AllowedOAuthScopes" not in client
+
+
+def test_a_handler_cannot_reset_their_own_password(cognito, capsys):
+    create_user_pool.main(GIVEN)
+    client_id = settings(capsys)["COGNITO_CLIENT_ID"]
+    with pytest.raises(cognito.exceptions.NotAuthorizedException):
+        cognito.forgot_password(ClientId=client_id, Username=tokens.EMAILS["HND-01"])
+
+
+def test_a_password_can_be_eight_letters_of_one_case(cognito, capsys):
+    create_user_pool.main(["--password", "abcdefgh"])
+    client_id = settings(capsys)["COGNITO_CLIENT_ID"]
+    assert sign_in(cognito, client_id, tokens.EMAILS["HND-01"], "abcdefgh")
+
+
+@pytest.mark.parametrize("password", ["ABCDEFGH", "12345678"])
+def test_a_password_needs_no_lower_case_letters(cognito, capsys, password):
+    create_user_pool.main(["--password", password])
+    client_id = settings(capsys)["COGNITO_CLIENT_ID"]
+    assert sign_in(cognito, client_id, tokens.EMAILS["HND-01"], password)
+
+
+def test_a_password_of_seven_characters_is_refused(cognito):
+    with pytest.raises(cognito.exceptions.InvalidPasswordException):
+        create_user_pool.main(["--password", "abcdefg"])
+
+
+def test_it_picks_each_character_of_a_password_with_secrets(monkeypatch):
+    """From every letter and digit, and not with random, which can be guessed."""
+    offered = []
+
+    def last(characters):
+        offered.append(set(characters))
+        return characters[-1]
+
+    monkeypatch.setattr(secrets, "choice", last)
+    assert create_user_pool.generate_password() == "9" * 24
+    assert offered == [{*string.ascii_letters, *string.digits}] * 24
+
+
+def test_it_names_the_pool_as_later_runs_look_for_it(cognito, capsys):
+    """Under another name, they'd miss a pool that's in use and make a second."""
+    create_user_pool.main(GIVEN)
+    pool_id = settings(capsys)["COGNITO_USER_POOL_ID"]
+    pool = cognito.describe_user_pool(UserPoolId=pool_id)["UserPool"]
+    assert pool["Name"] == "undercover-handlers"
+
+
+def test_the_domain_is_in_lower_case(cognito):
+    """Cognito's pool ids have capitals, which a domain can't. moto's have none, so
+    this answers for it."""
+    pool_id = "eu-west-2_AbCdEf123"
+    with Stubber(cognito) as stubber:
+        stubber.add_response(
+            "describe_user_pool", {"UserPool": {}}, {"UserPoolId": pool_id}
+        )
+        stubber.add_response(
+            "create_user_pool_domain",
+            {},
+            {"UserPoolId": pool_id, "Domain": "undercover-abcdef123"},
+        )
+        create_user_pool.add_domain(cognito, pool_id)
+        stubber.assert_no_pending_responses()
+
+
+def test_it_finds_our_scope_after_another_resource_server(cognito):
+    pool_id = create_user_pool.create_pool(cognito)
+    cognito.create_resource_server(
+        UserPoolId=pool_id, Identifier="another", Name="another"
+    )
+    for _ in range(2):  # Making it again would fail.
+        create_user_pool.add_scope(cognito, pool_id)
+    found = cognito.list_resource_servers(UserPoolId=pool_id, MaxResults=10)
+    assert len(found["ResourceServers"]) == 2
+
+
+def test_it_prints_the_id_of_the_pool_it_is_given(cognito, capsys):
+    """And not of another with our name, which finding it by name could give."""
+    for pool_id in [create_user_pool.create_pool(cognito) for _ in range(2)]:
+        create_user_pool.main(["--pool", pool_id, *GIVEN])
+        assert settings(capsys)["COGNITO_USER_POOL_ID"] == pool_id
+
+
+def test_it_makes_no_pool_in_place_of_one_that_is_not_there(cognito, capsys):
+    with pytest.raises(cognito.exceptions.ResourceNotFoundException):
+        create_user_pool.main(["--pool", "eu-west-2_missing", *GIVEN])
+    assert capsys.readouterr().out == ""
+    assert cognito.list_user_pools(MaxResults=10)["UserPools"] == []
+
+
+def test_a_later_run_adds_a_new_handler(cognito, capsys, monkeypatch):
+    create_user_pool.main(GIVEN)
+    capsys.readouterr()
+    new = {"name": "New Handler", "email": "new.handler@example.com"}
+    handlers = [*create_user_pool.db.load("handlers.json"), new]
+    monkeypatch.setattr(create_user_pool.db, "load", lambda name: handlers)
+    create_user_pool.main(GIVEN)
+    printed = capsys.readouterr().out
+    assert "New Handler signs in as new.handler@example.com" in printed
+    made = dict(re.findall(r"^([A-Z_]+)=(.+)$", printed, re.MULTILINE))
+    expected = {*tokens.EMAILS.values(), new["email"]}
+    assert usernames(cognito, made["COGNITO_USER_POOL_ID"]) == expected
+    assert sign_in(cognito, made["COGNITO_CLIENT_ID"], new["email"])
+
+
+def test_it_emails_no_one_about_their_account(monkeypatch):
+    actions = []
+    call = BaseClient._make_api_call
+
+    def noted(client, operation, given):
+        if operation == "AdminCreateUser":
+            actions.append(given.get("MessageAction"))
+        return call(client, operation, given)
+
+    monkeypatch.setattr(BaseClient, "_make_api_call", noted)
+    create_user_pool.main(GIVEN)
+    assert actions == ["SUPPRESS"] * len(tokens.EMAILS)
+
+
+def test_it_stops_when_an_account_cannot_be_made(capsys, monkeypatch):
+    """Only an account that's there already is passed over."""
+    call = BaseClient._make_api_call
+
+    def refused(client, operation, given):
+        if operation == "AdminCreateUser":
+            error = {"Code": "TooManyRequestsException", "Message": "Slow down"}
+            raise client.exceptions.TooManyRequestsException(
+                {"Error": error}, operation
+            )
+        return call(client, operation, given)
+
+    monkeypatch.setattr(BaseClient, "_make_api_call", refused)
+    with pytest.raises(ClientError, match="TooManyRequestsException"):
+        create_user_pool.main(GIVEN)
+    assert capsys.readouterr().out == ""
+
+
+def test_it_runs_as_a_script_with_the_options_on_its_command_line(
+    cognito, capsys, monkeypatch
+):
+    monkeypatch.setattr(sys, "argv", ["create_user_pool", *GIVEN])
+    runpy.run_path(create_user_pool.__file__, run_name="__main__")
+    client_id = settings(capsys)["COGNITO_CLIENT_ID"]
+    assert sign_in(cognito, client_id, tokens.EMAILS["HND-01"])
 
 
 class MotoKeys:

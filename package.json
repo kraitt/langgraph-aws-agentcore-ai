@@ -17,7 +17,7 @@
     "seed": "uv run --env-file .env -m api.seed",
     "format": "uv run ruff format && prettier --write -u frontend e2e *.config.*",
     "check": "npm run check:python && npm run check:infrastructure && npm run check:ts && npm run e2e",
-    "check:python": "uv run ruff format --check && uv run ruff check && pyright && uv run pytest -q && npm run check:server && npm run check:context && npm run check:runtime && npm run check:frontend",
+    "check:python": "uv run ruff format --check && uv run ruff check && pyright && uv run pytest -q --cov --cov-report=term-missing && npm run check:server && npm run check:context && npm run check:runtime && npm run check:frontend",
     "check:server": "uv run --isolated --only-group server python -c \"import api.main\"",
     "check:context": "uv run --isolated --only-group context python -c \"import context.server\"",
     "check:runtime": "uv run --isolated --only-group runtime python -c \"import agents.claims_agent.main, agents.copilot_agent.copilot\"",

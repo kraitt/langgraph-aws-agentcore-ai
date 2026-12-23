@@ -55,20 +55,19 @@ from langgraph_checkpoint_aws import AgentCoreMemoryStore, DynamoDBSaver
 from pydantic import BaseModel, ValidationError
 
 # Our models, each on Bedrock by its inference profile, or by its model in the region:
-# DeepSeek, Gemma and Nemotron, which have no profile, and Opus and Sonnet, whose
+# DeepSeek and Nemotron, which have no profile, and Opus and Sonnet, whose
 # models London alone has without one.
 NOVA = "global.amazon.nova-2-lite-v1:0"
 OPUS = "anthropic.claude-opus-4-6-v1"
 SONNET = "anthropic.claude-sonnet-4-6"
 ERGO = "global.amazon.ergo-1.0"
 DEEPSEEK = "deepseek.v3.2"
-GEMMA = "google.gemma-3-27b-it"
 NEMOTRON = "nvidia.nemotron-super-3-120b"
 CLAUDE = {OPUS, SONNET}  # The ones that are sent an effort.
 # Dollars per million tokens, through those profiles. Opus's and Sonnet's are London's,
 # a tenth more than their global profiles'. DeepSeek's are Stockholm's, since Bedrock
-# lists none for London, and it has no prompt cache. Gemma's and Nemotron's are
-# London's, and they have none either.
+# lists none for London, and it has no prompt cache. Nemotron's are London's,
+# and it has none either.
 BEDROCK_PRICES = {
     NOVA: {
         "input": 0.3,
@@ -80,7 +79,6 @@ BEDROCK_PRICES = {
     SONNET: {"input": 3.3, "cache_write": 4.125, "cache_read": 0.33, "output": 16.5},
     ERGO: {"input": 1.0, "cache_write": 1.25, "cache_read": 0.03, "output": 3.0},
     DEEPSEEK: {"input": 0.74, "cache_write": 0.74, "cache_read": 0.74, "output": 2.22},
-    GEMMA: {"input": 0.36, "cache_write": 0.36, "cache_read": 0.36, "output": 0.59},
     NEMOTRON: {"input": 0.23, "cache_write": 0.23, "cache_read": 0.23, "output": 1.01},
 }
 # Bedrock takes the whole limit from our quota until a reply ends, so it's kept low.
@@ -219,8 +217,8 @@ def model(
     timeout: int = MODEL_TIMEOUT,
     retries: int = MODEL_RETRIES,
 ) -> BaseChatModel:
-    """Return the model in the settings, on Bedrock: Nova, Opus, Sonnet, Ergo, DeepSeek,
-    Gemma or Nemotron. Only Opus and Sonnet are sent an effort, since our records
+    """Return the model in the settings, on Bedrock: Nova, Opus, Sonnet, Ergo, DeepSeek
+    or Nemotron. Only Opus and Sonnet are sent an effort, since our records
     offer the others at their defaults alone. Any other model is refused, since we have
     no prices for it."""
     name, effort = settings["model"], settings["reasoning_effort"]

@@ -1,6 +1,6 @@
 # UnderCover Agents
 
-The two AI agents of UnderCover Travel Insurance, built with LangGraph and Amazon Bedrock (Nova 2 Lite) and served as separate Amazon Bedrock AgentCore apps.
+The two AI agents of UnderCover Travel Insurance, built with LangGraph and Amazon Bedrock (by default, Claude Sonnet 4.6 at medium effort for claims and Nova 2 Lite for the Copilot) and served as separate Amazon Bedrock AgentCore apps.
 
 | Package | Purpose | Local port |
 | --- | --- | --- |
@@ -39,10 +39,10 @@ uv run -m agents.claims_agent CLM-1001       # work a single claim
 
 Each app takes a JSON payload at `/invocations`, naming an `operation`, and reports its status at `/ping`. Work is accepted at once and runs in the background.
 
-| App | Operations |
-| --- | --- |
-| Claims agent | `health`, `resume_claim`, `work_run`, `work_round`, `carry_round_on` |
-| Copilot | `health`, `take_turn`, `answer_confirmation` |
+| App           | Operations |
+|---------------| --- |
+| Claims agent  | `health`, `resume_claim`, `work_run`, `work_round`, `carry_round_on` |
+| Copilot agent | `health`, `take_turn`, `answer_confirmation` |
 
 On AgentCore Runtime, each package's `Dockerfile` builds its image.
 
@@ -64,6 +64,7 @@ The main environment variables:
 ## Tests
 
 ```sh
+export AWS_DEFAULT_REGION=[region]
 uv run pytest agents
 ```
 

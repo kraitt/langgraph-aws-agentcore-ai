@@ -31,7 +31,7 @@ test("Dana Whitfield changes the claim agent's model, which makes a new version"
 }) => {
   await page.goto("/#/settings");
   const panel = page.getByRole("region", { name: "The claim agent's model" });
-  await expect(panel).toContainText("Amazon Ergo 1.0, its default effort");
+  await expect(panel).toContainText("Claude Sonnet 4.6, medium effort");
   const change = panel.getByRole("button", { name: "Change the model" });
   await expect(change).toBeDisabled();
   await panel
@@ -43,7 +43,7 @@ test("Dana Whitfield changes the claim agent's model, which makes a new version"
     name: "Change the claim agent's model?",
   });
   await expect(dialog).toContainText(
-    "From Amazon Ergo 1.0, its default effort to Claude Opus 4.6, low effort.",
+    "From Claude Sonnet 4.6, medium effort to Claude Opus 4.6, low effort.",
   );
   await dialog.getByRole("button", { name: "Change the model" }).click();
   await expect(dialog).toHaveCount(0);

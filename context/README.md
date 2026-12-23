@@ -52,6 +52,7 @@ Searches ignore case and match only text that contains every word of the query.
 From the repo root:
 
 ```sh
+export AWS_DEFAULT_REGION=[region]
 uv run pytest context/tests
 ```
 

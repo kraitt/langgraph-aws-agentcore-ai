@@ -55,12 +55,6 @@ PRICES = {
         "cacheReadInputTokens": 0.74,
         "outputTokens": 2.22,
     },
-    "google.gemma-3-27b-it": {
-        "inputTokens": 0.36,
-        "cacheWriteInputTokens": 0.36,
-        "cacheReadInputTokens": 0.36,
-        "outputTokens": 0.59,
-    },
     "nvidia.nemotron-super-3-120b": {
         "inputTokens": 0.23,
         "cacheWriteInputTokens": 0.23,

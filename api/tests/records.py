@@ -42,8 +42,8 @@ def decide(client, claim_id: str, decision: str, payout: float, **changes: Any):
 
 SETTINGS = {
     "version": 1,
-    "model": "global.amazon.ergo-1.0",
-    "reasoning_effort": "default",
+    "model": "anthropic.claude-sonnet-4-6",
+    "reasoning_effort": "medium",
 }
 
 

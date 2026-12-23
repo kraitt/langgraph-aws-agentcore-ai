@@ -192,8 +192,8 @@ def test_a_start_records_its_settings(client, agent):
     assert (run["kind"], run["eval_set"], run["tiny"]) == ("evaluation", "held_out", 1)
     assert (run["concurrency"], run["version"]) == (5, 1)
     assert (run["model"], run["reasoning_effort"]) == (
-        "global.amazon.ergo-1.0",
-        "default",
+        "anthropic.claude-sonnet-4-6",
+        "medium",
     )
     assert len(run["claims"]) == 5
     client.post(f"/api/runs/{run['run_id']}/finish")
@@ -202,8 +202,8 @@ def test_a_start_records_its_settings(client, agent):
     run = client.get("/api/dispatches/latest", headers=DANA).json()
     assert (run["kind"], run["concurrency"], run["claims"]) == ("dispatch", 3, [])
     assert (run["model"], run["reasoning_effort"]) == (
-        "global.amazon.ergo-1.0",
-        "default",
+        "anthropic.claude-sonnet-4-6",
+        "medium",
     )
 
 
@@ -319,7 +319,7 @@ def test_a_run_quiet_for_five_minutes_is_stopped_for_the_next_start(
     run_id = begin()["run_id"]
     last_heard("runs", run_id, minutes)
     response = start(client, "dispatch")
-    run = rows("runs")[0]
+    run = get_run(client, run_id)
     if stopped:
         assert response.status_code == 202
         assert (run["status"], run["stopped_because"]) == ("stopped", QUIET)

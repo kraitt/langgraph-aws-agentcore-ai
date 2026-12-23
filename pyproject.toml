@@ -81,7 +81,7 @@ max-complexity = 10
 [tool.pytest.ini_options]
 testpaths = ["api", "agents", "context", "dynamodb", "frontend", "cognito"]
 pythonpath = ["."]
-addopts = "--import-mode=importlib --cov --cov-report=term-missing"
+addopts = "--import-mode=importlib"
 
 [tool.coverage.run]
 source = ["api", "agents", "context", "frontend", "cognito"]

@@ -35,5 +35,6 @@ uv run -m cognito.create_user_pool
 The tests run offline against [moto](https://github.com/getmoto/moto), so they need no AWS account. From the project root:
 
 ```sh
+export AWS_DEFAULT_REGION=[region]
 uv run pytest cognito/tests
 ```

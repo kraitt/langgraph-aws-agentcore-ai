@@ -10,7 +10,7 @@ from api import prompts, store, tables
 DATA = Path(__file__).parent.parent / "data"
 CONTEXT = Path(__file__).parent.parent / "context"  # Read only while seeding.
 INSTRUCTIONS = Path(__file__).parent / "instructions"
-SEED_MODEL = {"model": "global.amazon.ergo-1.0", "reasoning_effort": "default"}
+SEED_MODEL = {"model": "anthropic.claude-sonnet-4-6", "reasoning_effort": "medium"}
 VERSION = 19  # Raise it whenever the tables change, so older records are caught.
 
 

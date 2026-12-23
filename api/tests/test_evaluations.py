@@ -50,8 +50,8 @@ def test_an_evaluation_works_copies_of_its_set(client):
     assert (run["kind"], run["status"], run["number"]) == ("evaluation", "running", 1)
     assert (run["eval_set"], run["tiny"], run["concurrency"]) == ("held_out", True, 5)
     assert (run["model"], run["reasoning_effort"]) == (
-        "global.amazon.ergo-1.0",
-        "default",
+        "anthropic.claude-sonnet-4-6",
+        "medium",
     )
     assert [c["claim_id"] for c in run["claims"]] == copies
     assert {c["status"] for c in run["claims"]} == {"waiting"}

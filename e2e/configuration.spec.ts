@@ -13,7 +13,7 @@ test("an old link to the instructions opens the configuration, at version 1", as
   const current = page.getByRole("region", {
     name: "The current version: version 1",
   });
-  await expect(current).toContainText("Amazon Ergo 1.0, its default effort");
+  await expect(current).toContainText("Claude Sonnet 4.6, medium effort");
   await expect(
     current.getByText(/You are not given the documents themselves/),
   ).toBeVisible();

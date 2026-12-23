@@ -107,8 +107,8 @@ def test_a_dispatch_starts_running_with_its_settings(client):
     assert run["status"] == "running"
     assert (run["concurrency"], run["model"], run["reasoning_effort"]) == (
         3,
-        "global.amazon.ergo-1.0",
-        "default",
+        "anthropic.claude-sonnet-4-6",
+        "medium",
     )
     assert (run["claims"], run["cost"], run["summary"]) == ([], 0, None)
     assert run["finished_at"] is None

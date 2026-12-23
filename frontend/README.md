@@ -26,7 +26,7 @@ npm install
 npm run dev                          # development
 npm run build                        # production build
 npx vitest run --root frontend       # frontend tests
-pytest frontend/tests                # tests for server.py
+uv run pytest frontend/tests         # tests for server.py
 ```
 
 The Vite dev server proxies `/api` to the backend.

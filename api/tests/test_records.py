@@ -113,7 +113,7 @@ def test_the_records_that_never_change_come_from_dynamodb(client):
         "UnderCover Premium"
     )
     assert len(client.get("/api/documents/claims_manual/sections").json()) > 10
-    assert len(client.get("/api/models", headers=DANA).json()) == 7
+    assert len(client.get("/api/models", headers=DANA).json()) == 6
     found = client.get("/api/customers", params={"name": "maya"}, headers=DANA).json()
     assert [c["name"] for c in found] == ["Maya Patel"]
     assert found[0]["policies"][0]["policy_id"] == "POL-2001"

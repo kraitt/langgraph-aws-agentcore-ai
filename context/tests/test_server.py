@@ -86,6 +86,17 @@ def test_a_plan_gives_its_figures_and_the_add_ons():
     assert sources(answer) == ["plans.yaml"]
 
 
+@pytest.mark.parametrize(
+    ("plan", "deductible", "per_item_limit"),
+    [("economy", 100.0, 150.0), ("first", 0.0, 500.0)],
+)
+def test_each_plan_gives_its_own_figures(plan, deductible, per_item_limit):
+    answer = ask("get_plan", plan=plan)
+    assert answer["plan"] == plan
+    assert answer["deductible"] == deductible
+    assert answer["per_item_limit"] == per_item_limit
+
+
 def test_the_claim_rules():
     answer = ask("get_claim_rules")
     assert len(answer["rules"]) == 4
@@ -125,6 +136,13 @@ def test_a_section_is_read_in_full():
     assert answer["text"].startswith("## 14. Records")
     assert "treated as not yet made" in answer["text"]
     assert sources(answer) == ["claims_manual.md"]
+
+
+def test_section_0_is_the_text_before_the_first_section():
+    answer = ask("read_section", document="policy_wording", number=0)
+    assert answer["title"] == "About this document"
+    assert answer["text"].startswith("# UnderCover Travel Insurance: Policy Wording")
+    assert "## 1." not in answer["text"]
 
 
 @pytest.mark.parametrize("number", [99, -1])
@@ -213,3 +231,15 @@ def test_the_lambda_handler_answers_one_request_after_another():
     assert not called["isError"]
     [content] = called["content"]
     assert json.loads(content["text"])["term"] == "Carrier"
+
+
+def test_the_lambda_handler_reports_a_tools_error_in_its_result():
+    called = post(
+        "tools/call",
+        {
+            "name": "read_section",
+            "arguments": {"document": "claims_manual", "number": 99},
+        },
+    )
+    assert called["isError"]
+    assert "no section 99" in called["content"][0]["text"]

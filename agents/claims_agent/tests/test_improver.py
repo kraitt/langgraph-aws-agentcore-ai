@@ -366,8 +366,8 @@ def test_an_evaluation_the_round_cant_afford_is_refused_and_rolled_back(
     work("round-1")
     approve_and_carry_on("round-1")
     refused = [m for m in llm.received[2] if isinstance(m, ToolMessage)][-1]
-    # 75 claims on Nova, at 2.5 / 3.0 of what they cost on Ergo, the seed's model.
-    assert refused.text.startswith("Refused: the evaluations could cost about $0.6875")
+    # 75 claims on Nova, at 2.5 / 16.5 of what they cost on Sonnet, the seed's model.
+    assert refused.text.startswith("Refused: the evaluations could cost about $0.1250")
     assert refused.text.endswith("The version is rolled back.")
     approve_and_carry_on("round-1")
     assert tool_results(llm)[-1] == "Error 409: Round 1 has tried a version"

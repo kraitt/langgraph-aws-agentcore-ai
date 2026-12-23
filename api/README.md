@@ -14,6 +14,7 @@ You need Python 3.12 or later, [uv](https://docs.astral.sh/uv/), AWS credentials
 npm run seed                      # Create the tables and rebuild the records
 npm run dev                       # Start the app's services
 uv run uvicorn api.main:app       # Start only the API
+export AWS_DEFAULT_REGION=[region]
 uv run pytest api/tests           # Run the tests, which never call AWS
 ```
 

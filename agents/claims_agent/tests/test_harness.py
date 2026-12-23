@@ -38,10 +38,6 @@ DEEPSEEK: harness.ModelSettings = {
     "model": "deepseek.v3.2",
     "reasoning_effort": "default",
 }
-GEMMA: harness.ModelSettings = {
-    "model": "google.gemma-3-27b-it",
-    "reasoning_effort": "default",
-}
 NEMOTRON: harness.ModelSettings = {
     "model": "nvidia.nemotron-super-3-120b",
     "reasoning_effort": "default",
@@ -137,8 +133,8 @@ def test_nova_is_given_a_limit_and_no_cache_points(bedrock):
 
 @pytest.mark.parametrize(
     "model",
-    [NOVA, ERGO, DEEPSEEK, GEMMA, NEMOTRON],
-    ids=["nova", "ergo", "deepseek", "gemma", "nemotron"],
+    [NOVA, ERGO, DEEPSEEK, NEMOTRON],
+    ids=["nova", "ergo", "deepseek", "nemotron"],
 )
 def test_only_claude_is_sent_an_effort(bedrock, model: harness.ModelSettings):
     """Our records offer each at its default only."""
@@ -152,8 +148,8 @@ def test_only_claude_is_sent_an_effort(bedrock, model: harness.ModelSettings):
 
 @pytest.mark.parametrize(
     "model",
-    [NOVA, OPUS, SONNET, ERGO, DEEPSEEK, GEMMA, NEMOTRON],
-    ids=["nova", "opus", "sonnet", "ergo", "deepseek", "gemma", "nemotron"],
+    [NOVA, OPUS, SONNET, ERGO, DEEPSEEK, NEMOTRON],
+    ids=["nova", "opus", "sonnet", "ergo", "deepseek", "nemotron"],
 )
 def test_every_model_is_called_on_converse_stream_alone(bedrock, model):
     """Called at once or in the background, and even when LangChain doesn't stream the
@@ -208,8 +204,8 @@ def test_nova_s_cost_is_its_tokens_at_bedrock_s_prices(bedrock):
 
 @pytest.mark.parametrize(
     "model",
-    [NOVA, OPUS, SONNET, ERGO, DEEPSEEK, GEMMA, NEMOTRON],
-    ids=["nova", "opus", "sonnet", "ergo", "deepseek", "gemma", "nemotron"],
+    [NOVA, OPUS, SONNET, ERGO, DEEPSEEK, NEMOTRON],
+    ids=["nova", "opus", "sonnet", "ergo", "deepseek", "nemotron"],
 )
 def test_bedrock_s_prices_are_the_ones_our_records_show(model):
     [found] = [m for m in db.load("models.json") if m["model"] == model["model"]]

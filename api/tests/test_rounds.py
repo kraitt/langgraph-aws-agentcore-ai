@@ -16,6 +16,7 @@ LAB = SettingValues.model_validate(
 )
 NOVA, DEEPSEEK = "global.amazon.nova-2-lite-v1:0", "deepseek.v3.2"
 ERGO = "global.amazon.ergo-1.0"
+SONNET = "anthropic.claude-sonnet-4-6"
 
 
 def scores(accuracy, grade, cost, seconds):
@@ -251,7 +252,6 @@ def test_the_improvers_view_holds_no_held_out_claim_or_reason(client):
         DEEPSEEK,
         "anthropic.claude-opus-4-6-v1",
         ERGO,
-        "google.gemma-3-27b-it",
         "nvidia.nemotron-super-3-120b",
         "anthropic.claude-sonnet-4-6",
     }
@@ -297,9 +297,9 @@ def test_approving_checks_the_handler_and_the_proposal(client, monkeypatch):
 
 def test_the_estimate_is_checked_against_whats_left(client):
     open_round()
-    # $0.005 a claim on Ergo, so $0.0037 on DeepSeek, whose tokens cost 0.74 as much,
-    # and 75 claims.
-    run_evaluation(client, "eval-1", round_id=None, cost=0.005)
+    # $0.0165 a claim on Sonnet, so $0.0037 on DeepSeek, whose input tokens cost
+    # 0.74 / 3.3 as much, and 75 claims.
+    run_evaluation(client, "eval-1", round_id=None, cost=0.0165)
     client.post(
         path(rest="/model-calls"),
         json={"input_tokens": 1, "output_tokens": 1, "cost": 4.80},
@@ -317,7 +317,7 @@ def test_the_estimate_is_checked_against_whats_left(client):
         == "rolled_back"
     )
     found = improvement.find_round("round-1")
-    assert improvement.estimate(found, ERGO) == pytest.approx(0.375)
+    assert improvement.estimate(found, SONNET) == pytest.approx(1.2375)
 
 
 def test_the_estimate_counts_the_judge(client, monkeypatch):
@@ -327,7 +327,7 @@ def test_the_estimate_counts_the_judge(client, monkeypatch):
     open_round()
     run_evaluation(client, "eval-1", round_id=None, cost=0.0125)
     found = improvement.find_round("round-1")
-    assert improvement.estimate(found, ERGO) == pytest.approx(1.125)
+    assert improvement.estimate(found, SONNET) == pytest.approx(1.125)
 
 
 def test_a_round_that_spent_its_limit_starts_no_more_claims(client):

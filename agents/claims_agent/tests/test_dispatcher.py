@@ -112,8 +112,8 @@ def test_never_more_than_n_claims_at_once(client, monkeypatch):
     run = client.get("/api/runs/run-1").json()
     assert (run["status"], run["concurrency"]) == ("finished", 3)
     assert (run["model"], run["reasoning_effort"]) == (
-        "global.amazon.ergo-1.0",
-        "default",
+        "anthropic.claude-sonnet-4-6",
+        "medium",
     )
 
 

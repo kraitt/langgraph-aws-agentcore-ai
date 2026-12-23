@@ -108,7 +108,7 @@ test("an evaluation played out through the API shows on the scoreboard", async (
       }),
     });
   await expect(row.getByRole("cell")).toHaveText([
-    /^Evaluation \d+Version 1: global\.amazon\.ergo-1\.0, its default effort$/,
+    /^Evaluation \d+Version 1: anthropic\.claude-sonnet-4-6, medium effort$/,
     "Held-out set, 5 tiny claims",
     "5",
     "Finished",
